@@ -10,7 +10,7 @@ void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, 
 
 // problem with circle when it transfers part of circle to right when it is close to left and vice versa
 
-void draw_circle(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color)
+void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color)
 {
     int dx = 0;
     int dy = radius;
@@ -240,4 +240,77 @@ void conv_to_ppm(uint32_t *pixels, size_t height, size_t width, const char *file
     }
 
     fclose(file);
+}
+
+void draw_rectangle_fill(uint32_t *pixels, int piheight, int piwidth, int x, int y, int height, int width, uint32_t color)
+{
+    for (int i = 0; i < width; ++i) {
+        bresenham(pixels, piheight, piwidth, x + i, y, x + i, y + height, color);
+    }
+}
+
+void draw_rectangle_hollow(uint32_t *pixels, int piheight, int piwidth, int x, int y, int height, int width, uint32_t color)
+{
+    bresenham(pixels, piheight, piwidth, x, y, x + width, y, color);
+    bresenham(pixels, piheight, piwidth, x + width, y, x + width, y + height, color);
+    bresenham(pixels, piheight, piwidth, x, y + height, x + width, y + height, color);
+    bresenham(pixels, piheight, piwidth, x, y, x, y + height, color);
+}
+
+void draw_circle_fill(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color)
+{
+    int dx = 0;
+    int dy = radius;
+    int incr_s = 3;
+    int incr_se = -2 * radius + 5;
+    int decision = 1 - radius;
+
+    int size = width * height;
+
+//    int counter_delete = 0;
+
+    while (dy >= dx) {
+        int hen = width * (y - dx) + x + dy;
+        int duo = width * (y - dy) + x + dx;
+        int trito = width * (y - dy) + x - dx;
+        int tetart = width * (y - dx) + x - dy;
+        int pente = width * (y + dx) + x - dy;
+        int hex = width * (y + dy) + x - dx;
+        int hepta  = width * (y + dy) + x + dx;
+        int okto = width * (y + dx) + x + dy;
+
+        bresenham(pixels, height, width, x + dy, y - dx, x + dy, y + dx, color);
+        bresenham(pixels, height, width, x + dx, y - dy, x + dx, y + dy, color);
+        bresenham(pixels, height, width, x - dx, y - dy, x - dx, y + dy, color);
+        bresenham(pixels, height, width, x - dy, y - dx, x - dy, y + dx, color);
+
+        /*        set_color_in_bound(hen)
+                set_color_in_bound(duo)
+                set_color_in_bound(trito)
+                set_color_in_bound(tetart)
+                set_color_in_bound(pente)
+                set_color_in_bound(hex)
+                set_color_in_bound(hepta)
+                set_color_in_bound(okto)
+        */
+        /*        if (counter_delete % 20 == 0) {
+                    line_within_circle(x + dy, y - dx, x - dy, y + dx)
+                    line_within_circle(x + dx, y - dy, x - dx, y + dy)
+                    line_within_circle(x - dx, y - dy, x + dx, y + dy)
+                    line_within_circle(x - dy, y - dx, x + dy, y + dx)
+                }
+        	++counter_delete; */
+
+        if (decision < 0) { // outside positive
+            decision += incr_s;
+            incr_s += 2;
+            incr_se += 2;
+        } else {
+            decision += incr_se;
+            incr_s += 2;
+            incr_se += 4;
+            --dy;
+        }
+        ++dx;
+    }
 }
