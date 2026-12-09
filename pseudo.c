@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdint.h>
+#include "pseudo.h"
 
 void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, int y2, uint32_t color);
 
@@ -239,38 +240,4 @@ void conv_to_ppm(uint32_t *pixels, size_t height, size_t width, const char *file
     }
 
     fclose(file);
-}
-
-#define HEIGHT 700
-#define WIDTH 1500
-
-static uint32_t bres[HEIGHT * WIDTH];
-
-int main(void)
-{
-    uint32_t back_color = 0xFF000000;
-//    uint32_t ver_color = 0xFF666345;
-//    uint32_t hor_color = 0xFF678000;
-
-    const char *file_path1 = "bresenham.ppm";
-
-    color_fill(bres, HEIGHT, WIDTH, back_color);
-
-    /*    for (int i = 0; i <= WIDTH; i += 4) {
-            bresenham(bres, HEIGHT, WIDTH, i, 0, WIDTH - i, HEIGHT, ver_color);
-        }
-
-        for (int i = 0; i <= HEIGHT; i += 4) {
-            bresenham(bres, HEIGHT, WIDTH, 0, i, WIDTH, HEIGHT - i, hor_color);
-        } */
-    uint32_t circle_color = 0xFFFFFFFF;
-    uint32_t change = 0x00CDAEBF;
-
-    for (int i = 10; i <= 700; i += 20) {
-        draw_circle(bres, HEIGHT, WIDTH, i, HEIGHT / 2, i, circle_color);
-	circle_color -= change;
-    }
-
-    conv_to_ppm(bres, HEIGHT, WIDTH, file_path1);
-    return 0;
 }
