@@ -3,6 +3,8 @@
 
 void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color);
 
+void draw_circle_hollow_with_lines(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color, int frequency);
+
 void draw_circle_fill(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color);
 
 void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, int y2, uint32_t color);

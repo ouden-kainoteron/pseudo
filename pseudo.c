@@ -1,12 +1,23 @@
+/*
+Implementations of circle, line, ... are done by the algorithms
+provided in "Computer Graphics: Principles and practice" 2nd edition, 1990.
+Authors: Foley, van Dam, Feiner, Hughes
+Relevant page numbers: Starting from page 73, section 3.2.1 The Basic Incremental Algorithm, and
+so on.
+*/
+
 #include <stdio.h>
 #include <stdint.h>
 #include "pseudo.h"
 
-void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, int y2, uint32_t color);
+void swap_int(int *a, int *b)
+{
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}
 
 #define set_color_in_bound(octant) if (octant >= 0 && octant < size) {pixels[octant] = color;}
-
-#define line_within_circle(x1, y1, x2, y2) bresenham(pixels, height, width, x1, y1, x2, y2, color);
 
 // problem with circle when it transfers part of circle to right when it is close to left and vice versa
 
@@ -14,16 +25,18 @@ void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, i
 {
     int dx = 0;
     int dy = radius;
-    int incr_s = 3;
-    int incr_se = -2 * radius + 5;
+    int incr_s = 3; // south, incr = increment
+    int incr_se = -2 * radius + 5; // south-east
     int decision = 1 - radius;
 
     int size = width * height;
 
-//    int counter_delete = 0;
-
-    while (dy >= dx) {
-        int hen = width * (y - dx) + x + dy;
+    while (dy >= dx) { /*
+    if we know the coordinates of one point on the circle,
+    we can find another 7 points by symmetry, so only one octant [half of quadrant] suffices,
+    in our case 7th octant is taken for finding points
+    */
+        int hen = width * (y - dx) + x + dy; // numerals in greek 1, 2, 3, etc.
         int duo = width * (y - dy) + x + dx;
         int trito = width * (y - dy) + x - dx;
         int tetart = width * (y - dx) + x - dy;
@@ -41,14 +54,6 @@ void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, i
         set_color_in_bound(hepta)
         set_color_in_bound(okto)
 
-        /*        if (counter_delete % 20 == 0) {
-                    line_within_circle(x + dy, y - dx, x - dy, y + dx)
-                    line_within_circle(x + dx, y - dy, x - dx, y + dy)
-                    line_within_circle(x - dx, y - dy, x + dx, y + dy)
-                    line_within_circle(x - dy, y - dx, x + dy, y + dx)
-                }
-        	++counter_delete; */
-
         if (decision < 0) { // outside positive
             decision += incr_s;
             incr_s += 2;
@@ -63,52 +68,57 @@ void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, i
     }
 }
 
-// Needs fix when the y1 is = height, for some reason seg faults.
 
+// bresenham[_line_algorithm]
 void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, int y2, uint32_t color)
 {
-    if (x1 == x2) {
+    if ((x1 > width && x2 > width) || (x1 < 0 && x2 < 0) ||
+            (y1 > height && y2 > height) || (y1 < 0 && y2 < 0)) {
+        return;
+    } else if (x1 == x2) {
         if (y1 > y2) {
-            int temp = y2;
-            y2 = y1;
-            y1 = temp;
+            swap_int(&y1, &y2);
         }
-        while (y2 >= y1 && height > y1) {
+
+        if (y2 > height) y2 = height;
+        if (y1 < 0) y1 = 0;
+
+        while (y2 > y1) {
             pixels[width * y1 + x1] = color;
             ++y1;
         }
         return;
     } else if (x1 > x2) {
-        int temp = x1;
-        x1 = x2;
-        x2 = temp;
-        temp = y1;
-        y1 = y2;
-        y2 = temp;
+        swap_int(&x1, &x2);
+        swap_int(&y1, &y2);
     }
 
     int dx = x2 - x1;
     int dy = y2 - y1;
 
-    y1 = (y1 == height) ? y1 - 1 : y1; // problem, additional check in while loops therefore
-
     // decision variable which is important by virtue of its sign, not value
-    int odecision = 2 * dy - dx; // initial decision for first octant
+    int odecision = 2 * dy - dx; // initial decision for first octant, [f]o - [first] octant
     int sodecision = dy - 2 * dx; // initial decision second octant
     int eodecision = 2 * dy + dx; // initial decision eighth octant
-    int hodecision = dy + 2 * dx; // 7th octant [hepta]
+    int hodecision = dy + 2 * dx; // 7th octant [hepta] (s is not free)
 
     int incr_e = dy; // East point
     int incr_se = dy - dx; // South east point, as origin at left-top
-    int incr_s = -dx;
+    int incr_s = -dx; // south
     int incr_ne = dy + dx; // North east point
-    int incr_n = dx;
+    int incr_n = dx; // north
+
+    int size = width * height;
 
     float slope = (float) (y2 - y1) / (float) (x2 - x1);
 
     if (slope < 0 && slope >= -1) {
         while (x2 >= x1 && y1 < height) {
-            pixels[width * y1 + x1] = color;
+            int point = width * y1 + x1;
+            if (point < size && point >= 0) {
+                pixels[point] = color;
+            }
+
             if (eodecision > 0) { // up of line
                 eodecision += incr_e;
             } else {
@@ -121,7 +131,11 @@ void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, 
 
     else if (slope < -1) {
         while (y1 > y2 && y1 < height) {
-            pixels[width * y1 + x1] = color;
+            int point = width * y1 + x1;
+            if (point < size && point >= 0) {
+                pixels[point] = color;
+            }
+
             if (hodecision > 0) { // up of line
                 hodecision += incr_ne;
                 ++x1;
@@ -134,7 +148,11 @@ void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, 
 
     else if (slope >= 0 && slope <= 1) {
         while (x2 >= x1 && y1 < height) {
-            pixels[width * y1 + x1] = color;
+            int point = width * y1 + x1;
+            if (point < size && point >= 0) {
+                pixels[point] = color;
+            }
+
             if (odecision > 0) { // up of line
                 odecision += incr_se;
                 ++y1;
@@ -145,10 +163,13 @@ void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, 
         }
     }
 
-    // else if (slope > 1)
     else if (slope > 1) {
         while (y2 > y1 && y1 < height) {
-            pixels[width * y1 + x1] = color;
+            int point = width * y1 + x1;
+            if (point < size && point >= 0) {
+                pixels[point] = color;
+            }
+
             if (sodecision >= 0) { // x doesn't change
                 sodecision += incr_s;
             } else {
@@ -160,14 +181,15 @@ void bresenham(uint32_t *pixels, int height, int width, int x1, int y1, int x2, 
     }
 }
 
-// DDA Digital Differential Analyzer
+// DDA Digital Differential Analyzer, probably not will be used ever
+// Though it needs implementation for negative slopes
+
 void draw_line(uint32_t *pixels, int height, int width, int x1, int y1, int x2, int y2, uint32_t color)
 {
+    (void) height;
     if (x1 == x2) {
         if (y1 > y2) {
-            int temp = y2;
-            y2 = y1;
-            y1 = temp;
+            swap_int(&y1, &y2);
         }
         while (y2 >= y1) {
             pixels[width * y1 + x1] = color;
@@ -175,12 +197,8 @@ void draw_line(uint32_t *pixels, int height, int width, int x1, int y1, int x2, 
         }
         return;
     } else if (x1 > x2) {
-        int temp = x1;
-        x1 = x2;
-        x2 = temp;
-        temp = y1;
-        y1 = y2;
-        y2 = temp;
+        swap_int(&x1, &x2);
+        swap_int(&y1, &y2);
     }
 
     float m = (float) (y2 - y1) / (float) (x2 - x1);
@@ -243,14 +261,15 @@ void conv_to_ppm(uint32_t *pixels, size_t height, size_t width, const char *file
 }
 
 void draw_rectangle_fill(uint32_t *pixels, int piheight, int piwidth, int x, int y, int height, int width, uint32_t color)
-{
+{ // The logic is simple, take point on upside and its corresponding downside point and draw line,
+// thus filling the rectangle, bresenham() considers x1 = x2 case almost in the beginning. 
     for (int i = 0; i < width; ++i) {
         bresenham(pixels, piheight, piwidth, x + i, y, x + i, y + height, color);
     }
 }
 
 void draw_rectangle_hollow(uint32_t *pixels, int piheight, int piwidth, int x, int y, int height, int width, uint32_t color)
-{
+{ // straightforward
     bresenham(pixels, piheight, piwidth, x, y, x + width, y, color);
     bresenham(pixels, piheight, piwidth, x + width, y, x + width, y + height, color);
     bresenham(pixels, piheight, piwidth, x, y + height, x + width, y + height, color);
@@ -258,7 +277,38 @@ void draw_rectangle_hollow(uint32_t *pixels, int piheight, int piwidth, int x, i
 }
 
 void draw_circle_fill(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color)
-{
+{ // logic here the same as in rectangle_fill. take symmetrical octants' points and fill the circle
+    int dx = 0;
+    int dy = radius;
+    int incr_s = 3;
+    int incr_se = -2 * radius + 5;
+    int decision = 1 - radius;
+
+    while (dy >= dx) {
+
+        bresenham(pixels, height, width, x + dy, y - dx, x + dy, y + dx, color);
+        bresenham(pixels, height, width, x + dx, y - dy, x + dx, y + dy, color);
+        bresenham(pixels, height, width, x - dx, y - dy, x - dx, y + dy, color);
+        bresenham(pixels, height, width, x - dy, y - dx, x - dy, y + dx, color);
+
+        if (decision < 0) { // outside positive
+            decision += incr_s;
+            incr_s += 2;
+            incr_se += 2;
+        } else {
+            decision += incr_se;
+            incr_s += 2;
+            incr_se += 4;
+            --dy;
+        }
+        ++dx;
+    }
+}
+
+#define line_within_circle(x1, y1, x2, y2) bresenham(pixels, height, width, x1, y1, x2, y2, color);
+
+void draw_circle_hollow_with_lines(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color, int frequency)
+{ // take reverse symmetrical octants' points and draw lines with given frequency
     int dx = 0;
     int dy = radius;
     int incr_s = 3;
@@ -266,9 +316,16 @@ void draw_circle_fill(uint32_t *pixels, int height, int width, int x, int y, int
     int decision = 1 - radius;
 
     int size = width * height;
+    
+    int counter = 0;
 
-//    int counter_delete = 0;
-
+    // The 45, .. angles are not covered with lines due to smth.
+    // That is the reason why this is added
+    
+    float diag_incr = radius / 1.41;
+    line_within_circle(x + diag_incr, y - diag_incr, x - diag_incr, y + diag_incr)
+    line_within_circle(x - diag_incr, y - diag_incr, x + diag_incr, y + diag_incr)
+    
     while (dy >= dx) {
         int hen = width * (y - dx) + x + dy;
         int duo = width * (y - dy) + x + dx;
@@ -279,27 +336,22 @@ void draw_circle_fill(uint32_t *pixels, int height, int width, int x, int y, int
         int hepta  = width * (y + dy) + x + dx;
         int okto = width * (y + dx) + x + dy;
 
-        bresenham(pixels, height, width, x + dy, y - dx, x + dy, y + dx, color);
-        bresenham(pixels, height, width, x + dx, y - dy, x + dx, y + dy, color);
-        bresenham(pixels, height, width, x - dx, y - dy, x - dx, y + dy, color);
-        bresenham(pixels, height, width, x - dy, y - dx, x - dy, y + dx, color);
+        set_color_in_bound(hen)
+        set_color_in_bound(duo)
+        set_color_in_bound(trito)
+        set_color_in_bound(tetart)
+        set_color_in_bound(pente)
+        set_color_in_bound(hex)
+        set_color_in_bound(hepta)
+        set_color_in_bound(okto)
 
-        /*        set_color_in_bound(hen)
-                set_color_in_bound(duo)
-                set_color_in_bound(trito)
-                set_color_in_bound(tetart)
-                set_color_in_bound(pente)
-                set_color_in_bound(hex)
-                set_color_in_bound(hepta)
-                set_color_in_bound(okto)
-        */
-        /*        if (counter_delete % 20 == 0) {
-                    line_within_circle(x + dy, y - dx, x - dy, y + dx)
-                    line_within_circle(x + dx, y - dy, x - dx, y + dy)
-                    line_within_circle(x - dx, y - dy, x + dx, y + dy)
-                    line_within_circle(x - dy, y - dx, x + dy, y + dx)
-                }
-        	++counter_delete; */
+        if (counter % frequency == 0) {
+            line_within_circle(x + dy, y - dx, x - dy, y + dx)
+            line_within_circle(x + dx, y - dy, x - dx, y + dy)
+            line_within_circle(x - dx, y - dy, x + dx, y + dy)
+            line_within_circle(x - dy, y - dx, x + dy, y + dx)
+        }
+        ++counter;
 
         if (decision < 0) { // outside positive
             decision += incr_s;
