@@ -17,9 +17,15 @@ void swap_int(int *a, int *b)
     *b = temp;
 }
 
-#define set_color_in_bound(octant) if (octant >= 0 && octant < size) {pixels[octant] = color;}
+/*
+dv - dvariable[axis]; this and x are added because without them the width * dy will not account the
+x +/- dv and will simply draw the lacking part of circle to other side, because it is higher
+than the latter. Therefore the transfer of part happens only horizontally without them. But problem
+is still present
+*/
 
-// problem with circle when it transfers part of circle to right when it is close to left and vice versa
+#define set_color_in_bound(octant, x, dv) \
+if (octant >= 0 && octant < size && x + (dv) >= 0 && x + (dv) < width) {pixels[octant] = color;}
 
 void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, int radius, uint32_t color)
 {
@@ -33,10 +39,11 @@ void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, i
 
     while (dy >= dx) { /*
     if we know the coordinates of one point on the circle,
-    we can find another 7 points by symmetry, so only one octant [half of quadrant] suffices,
-    in our case 7th octant is taken for finding points
+    we can find other 7 points by symmetry, so only one octant [half of quadrant] suffices,
+    in our case 7th octant is taken for finding points. Numerals are given in greek,
+    and they are ordered [1,2..8]. They identify the index of point in the corresponding octant.
     */
-        int hen = width * (y - dx) + x + dy; // numerals in greek 1, 2, 3, etc.
+        int hen = width * (y - dx) + x + dy; 
         int duo = width * (y - dy) + x + dx;
         int trito = width * (y - dy) + x - dx;
         int tetart = width * (y - dx) + x - dy;
@@ -45,14 +52,14 @@ void draw_circle_hollow(uint32_t *pixels, int height, int width, int x, int y, i
         int hepta  = width * (y + dy) + x + dx;
         int okto = width * (y + dx) + x + dy;
 
-        set_color_in_bound(hen)
-        set_color_in_bound(duo)
-        set_color_in_bound(trito)
-        set_color_in_bound(tetart)
-        set_color_in_bound(pente)
-        set_color_in_bound(hex)
-        set_color_in_bound(hepta)
-        set_color_in_bound(okto)
+        set_color_in_bound(hen, x, dy)
+        set_color_in_bound(duo, x, dx)
+        set_color_in_bound(trito, x, -dx)
+        set_color_in_bound(tetart, x, -dy)
+        set_color_in_bound(pente, x, -dy)
+        set_color_in_bound(hex, x, -dx)
+        set_color_in_bound(hepta, x, dx)
+        set_color_in_bound(okto, x, dy)
 
         if (decision < 0) { // outside positive
             decision += incr_s;
@@ -320,11 +327,11 @@ void draw_circle_hollow_with_lines(uint32_t *pixels, int height, int width, int 
     int counter = 0;
 
     // The 45, .. angles are not covered with lines due to smth.
-    // That is the reason why this is added
+    // That is the reason why this is added, P.S. unclear behaviour
     
-    float diag_incr = radius / 1.41;
+/*    float diag_incr = radius / 1.41;
     line_within_circle(x + diag_incr, y - diag_incr, x - diag_incr, y + diag_incr)
-    line_within_circle(x - diag_incr, y - diag_incr, x + diag_incr, y + diag_incr)
+    line_within_circle(x - diag_incr, y - diag_incr, x + diag_incr, y + diag_incr) */
     
     while (dy >= dx) {
         int hen = width * (y - dx) + x + dy;
@@ -336,14 +343,14 @@ void draw_circle_hollow_with_lines(uint32_t *pixels, int height, int width, int 
         int hepta  = width * (y + dy) + x + dx;
         int okto = width * (y + dx) + x + dy;
 
-        set_color_in_bound(hen)
-        set_color_in_bound(duo)
-        set_color_in_bound(trito)
-        set_color_in_bound(tetart)
-        set_color_in_bound(pente)
-        set_color_in_bound(hex)
-        set_color_in_bound(hepta)
-        set_color_in_bound(okto)
+        set_color_in_bound(hen, x, dx)
+        set_color_in_bound(duo, x, dx)
+        set_color_in_bound(trito, x, -dx)
+        set_color_in_bound(tetart, x, -dy)
+        set_color_in_bound(pente, x, -dy)
+        set_color_in_bound(hex, x, -dx)
+        set_color_in_bound(hepta, x, dx)
+        set_color_in_bound(okto, x, dy)
 
         if (counter % frequency == 0) {
             line_within_circle(x + dy, y - dx, x - dy, y + dx)
@@ -365,4 +372,20 @@ void draw_circle_hollow_with_lines(uint32_t *pixels, int height, int width, int 
         }
         ++dx;
     }
+}
+
+int gcd(int a, int b)
+{
+    if (a == 0 && b == 0) return 0;
+    if (a == b) return a;   
+
+    if (b > a) swap_int(&a, &b);
+    
+    while (a != 0 && b != 0) {	
+	int remainder=  a % b;
+	a = b;
+	b = remainder;
+    }
+    if (a != 0) return a;
+    return b;
 }

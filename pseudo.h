@@ -18,3 +18,7 @@ void conv_to_ppm(uint32_t *pixels, size_t height, size_t width, const char *file
 void draw_rectangle_fill(uint32_t *pixels, int piheight, int piwidth, int x, int y, int height, int width, uint32_t color);
 
 void draw_rectangle_hollow(uint32_t *pixels, int piheight, int piwidth, int x, int y, int height, int width, uint32_t color);
+
+void swap_int(int *a, int *b);
+
+int gcd(int a, int b);
