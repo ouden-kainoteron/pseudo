@@ -343,7 +343,7 @@ void draw_circle_hollow_with_lines(uint32_t *pixels, int height, int width, int 
         int hepta  = width * (y + dy) + x + dx;
         int okto = width * (y + dx) + x + dy;
 
-        set_color_in_bound(hen, x, dx)
+        set_color_in_bound(hen, x, dy)
         set_color_in_bound(duo, x, dx)
         set_color_in_bound(trito, x, -dx)
         set_color_in_bound(tetart, x, -dy)
