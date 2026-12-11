@@ -28,6 +28,31 @@ void grid(void)
     conv_to_ppm(pixels, height, width, path_file);
 }
 
+void smallest_grid(void)
+{
+    size_t height = 1000;
+    size_t width = 1250;
+
+    const char *path_file = "smallest_grid.ppm";
+
+    uint32_t pixels[height * width];
+    color_fill(pixels, height, width, BACKGROUND);
+
+    int square_side = gcd(height, width);
+
+    int counter = 0;
+    for (int i = 0; i < (int) height; i += square_side, ++counter) {
+        int j;
+        if (counter % 2 != 0) j = square_side;
+        else j = 0;
+        for (; j < (int) width; j += 2 * square_side) {
+            draw_rectangle_fill(pixels, height, width, j, i, square_side, square_side, RED);
+        }
+    }
+
+    conv_to_ppm(pixels, height, width, path_file);
+}
+
 void circle_grid(void)
 {
     size_t height = 1000;
@@ -82,10 +107,34 @@ void hollow_circles(void)
     conv_to_ppm(pixels, height, width, path_file);
 }
 
+void ellipse(void)
+{
+    size_t height = 1000;
+    size_t width = 1500;    
+
+    const char *path_file = "ellipse.ppm";
+    
+    uint32_t pixels[height * width];
+    color_fill(pixels, height, width, BACKGROUND);
+    
+    int cx = 0;
+    int cy = 0;
+    int a = 400;
+    int b = 200;
+    
+    uint32_t color = 0xFFDBFEAC;
+    
+    draw_ellipse_fill(pixels, height, width, cx, cy, a, b, color);
+
+    conv_to_ppm(pixels, height, width, path_file);
+}
+
 int main()
 {
     grid();
+    smallest_grid();
     circle_grid();
     hollow_circles();
+    ellipse();
     return 0;
 }

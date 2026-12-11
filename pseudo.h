@@ -22,3 +22,7 @@ void draw_rectangle_hollow(uint32_t *pixels, int piheight, int piwidth, int x, i
 void swap_int(int *a, int *b);
 
 int gcd(int a, int b);
+
+void draw_ellipse_hollow(uint32_t *pixels, int height, int width, int cx, int cy, int a, int b, uint32_t color);
+
+void draw_ellipse_fill(uint32_t *pixels, int height, int width, int cx, int cy, int a, int b, uint32_t color);
